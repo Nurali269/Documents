@@ -1,235 +1,260 @@
-#задача 7
-def validate_pin(pin):
-    return len(pin) in (4, 6) and pin.isdigit()
-print(validate_pin("1234"))
-print(validate_pin("123456"))
-print(validate_pin("12345"))
-print(validate_pin("1234a"))
-print(validate_pin("1234567"))
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Расчёт зарплаты</title>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#667085;--line:#e4e7ec;--accent:#4C78A8;
+  --c-base:#4C78A8;--c-hours:#72B7B2;--c-over:#F58518;--c-bonus:#54A24B;--err:#b42318;--errbg:#fef3f2;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151b;--card:#1a1f28;--text:#e8ebf0;--muted:#98a2b3;--line:#2c3340;--accent:#7aa5d2;
+    --err:#fda29b;--errbg:#3a1a17;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12151b;--card:#1a1f28;--text:#e8ebf0;--muted:#98a2b3;--line:#2c3340;--accent:#7aa5d2;
+  --err:#fda29b;--errbg:#3a1a17;color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:920px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat small{color:var(--muted);display:block}
+.stat b{font-size:22px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
+input,select,button{font:inherit;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);min-width:0}
+button{cursor:pointer;background:var(--accent);color:#fff;border-color:transparent;font-weight:600}
+button.del{background:transparent;color:var(--muted);border:1px solid var(--line);padding:4px 9px}
+.err{display:none;margin-top:10px;padding:9px 12px;border-radius:8px;background:var(--errbg);color:var(--err)}
+.err.show{display:block}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+td small{display:block;color:var(--muted);font-size:12px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-bottom:0}
+.top td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.row{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;margin:10px 0}
+.who b{display:block}.who span{font-size:12px;color:var(--muted)}
+.bar{display:flex;align-items:center;gap:10px}
+.track{display:flex;height:28px;border-radius:6px;overflow:hidden}
+.seg{height:100%}
+.val{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.empty{color:var(--muted);padding:12px 0}
+@media (max-width:520px){
+  .row{grid-template-columns:1fr;gap:4px}
+  .card{padding:12px}
+  th,td{padding:8px 4px;font-size:13px}
+  th{font-size:11px}
+  td small{font-size:11px}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Расчёт зарплаты</h1>
+  <p class="sub">Три вида оплаты труда: оклад, часы со сверхурочными (свыше 160 ч — ×1,5) и оклад + 5 % от продаж.</p>
 
-print()
-#задача 8
-def open_or_senior(data):
-    return ["Senior" if age >= 55 and handicap > 7 else "Open" for age, handicap in data]
-print(open_or_senior([(45, 12), (55, 21), (19, -2), (104, 20)]))
+  <div class="stats">
+    <div class="stat"><small>Общий фонд зарплаты</small><b id="total">—</b></div>
+    <div class="stat"><small>Наибольшая зарплата</small><b id="top">—</b></div>
+  </div>
 
-print()
-#задача 9
-def sort_by_length(arr):
-    return sorted(arr, key=len)
-print(sort_by_length(["Telescope", "Glasses", "Eye", "Opitcs", "I"]))
+  <section class="card">
+    <h2>Добавить сотрудника</h2>
+    <div class="form" id="form">
+      <label>Имя<input id="name" placeholder="Например, Айбек"></label>
+      <label>Тип
+        <select id="kind">
+          <option value="office">Офис (оклад)</option>
+          <option value="hourly">Почасовик</option>
+          <option value="sales">Продажи</option>
+        </select>
+      </label>
+      <label><span id="rateLbl">Оклад, сом</span><input id="rate" inputmode="decimal" placeholder="35000"></label>
+      <label id="extraWrap" hidden><span id="extraLbl"></span><input id="extra" inputmode="decimal"></label>
+      <button type="button" id="add">Добавить</button>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+  </section>
 
-print()
+  <section class="card">
+    <h2>Ведомость</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Сотрудник</th><th class="n">Ставка / оклад</th><th>Параметр</th><th class="n">Зарплата, сом</th><th></th></tr></thead>
+      <tbody id="body"></tbody>
+      <tfoot id="foot"></tfoot>
+    </table></div>
+  </section>
 
-#задача 10
-def solution(number):
-    return sum(i for i in range(number) if i % 3 == 0 or i % 5 == 0)
-print(solution(10))
-print(solution(20))
-print(solution(30))
+  <section class="card">
+    <h2>Диаграмма: из чего складывается зарплата</h2>
+    <div id="chart"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+</main>
 
-print()
+<script>
+"use strict";
+var NORM_HOURS = 160, OVERTIME_K = 1.5, PERCENT = 5;
+var STORAGE_KEY = "salary-staff-v1";
+var TITLES = {office:"Офис", hourly:"Почасовик", sales:"Продажи"};
+var COLORS = {"Оклад":"var(--c-base)","Часы по ставке":"var(--c-hours)","Сверхурочные":"var(--c-over)","Бонус с продаж":"var(--c-bonus)"};
+var DEFAULT_STAFF = [
+  {id:1,name:"Айбек",kind:"office",rate:35000},
+  {id:2,name:"Бермет",kind:"hourly",rate:200,extra:180},
+  {id:3,name:"Нурлан",kind:"sales",rate:20000,extra:300000}
+];
+var staff = [];
+var nextId = 1;
 
-#задача 11
-def reverse_words(text):
-    return " ".join(word[::-1] for word in text.split (" "))
-print(reverse_words("Hello World"))
-print(reverse_words("Python is fun"))
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function money(t){return (t/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});}
 
-print()
+/* Сохранение. Если хранилище недоступно (приватный режим, встроенный просмотр),
+   приложение продолжает работать, просто без сохранения. */
+function validEmployee(e){
+  return e && typeof e.name === "string" && TITLES[e.kind] &&
+    isFinite(e.rate) && e.rate > 0 &&
+    (e.kind === "office" || (isFinite(e.extra) && e.extra >= 0));
+}
+function loadStaff(){
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return DEFAULT_STAFF.slice();
+    var data = JSON.parse(raw);
+    if (!Array.isArray(data)) return DEFAULT_STAFF.slice();
+    return data.filter(validEmployee);
+  }catch(err){
+    return DEFAULT_STAFF.slice();
+  }
+}
+function saveStaff(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(staff));
+  }catch(err){
+    /* хранилище недоступно: работаем без сохранения */
+  }
+}
 
-#задача 12
-def count_bits(n):
-    return bin(n).count("1")
-print(count_bits(5))
-print(count_bits(10))
-print(count_bits(15))
+/* Деньги считаем в целых тыйынах, чтобы не получить ошибок округления float. */
+function parseNum(raw, field, positive){
+  var s = String(raw).trim().replace(",", ".").replace(/\s/g, "");
+  if (s === "") throw new Error(field + ": введите число");
+  var n = Number(s);
+  if (!isFinite(n)) throw new Error(field + ": нужно конечное число");
+  if (positive && n <= 0) throw new Error(field + ": должно быть больше 0");
+  if (!positive && n < 0) throw new Error(field + ": не может быть отрицательным");
+  if (n > 1e9) throw new Error(field + ": слишком большое значение");
+  return n;
+}
+function roundDiv(num, den){return Math.floor((num + den / 2) / den);}
 
-print()
+function parts(e){
+  var r = Math.round(e.rate * 100);
+  if (e.kind === "office") return [["Оклад", r]];
+  if (e.kind === "hourly"){
+    var h = Math.round(e.extra * 100);            // сотые доли часа
+    var reg = Math.min(h, NORM_HOURS * 100), ot = Math.max(h - NORM_HOURS * 100, 0);
+    return [["Часы по ставке", roundDiv(r * reg, 100)],
+            ["Сверхурочные", roundDiv(r * ot * 3, 200)]];
+  }
+  var s = Math.round(e.extra * 100);
+  return [["Оклад", r], ["Бонус с продаж", roundDiv(s * PERCENT, 100)]];
+}
+function salary(e){return parts(e).reduce(function(a,p){return a + p[1];}, 0);}
 
-#задача 13
-def to_jaden_case(string):
-    return " ".join(word.capitalize() for word in string.split())
-print(to_jaden_case("hello world"))
-print(to_jaden_case("KKC collage is very good"))
+function render(){
+  var rows = staff.map(function(e){return {e:e, s:salary(e)};});
+  var total = rows.reduce(function(a,x){return a + x.s;}, 0);
+  var best = rows.length ? Math.max.apply(null, rows.map(function(x){return x.s;})) : 0;
+  var tops = rows.filter(function(x){return x.s === best;}).map(function(x){return x.e.name;});
 
-print()
+  $("total").textContent = rows.length ? money(total) + " сом" : "—";
+  $("top").textContent = rows.length ? tops.join(", ") + " · " + money(best) : "—";
 
-#задача 14
-def comp(array1, array2):
-    return array1 is not None and array2 is not None and sorted([x**2 for x in array1]) == sorted(array2)
-print(comp([1, 2, 3], [1, 4, 9]))
-print(comp([1, 2, 3], [1, 4, 8]))
-print(comp([1, 2, 3], [1, 4, 9, 16]))
+  $("body").innerHTML = rows.length ? rows.map(function(x){
+    var e = x.e, p = e.kind === "hourly" ? e.extra + " ч" :
+      e.kind === "sales" ? "продажи " + e.extra.toLocaleString("ru-RU") : "фикс. оклад";
+    return '<tr class="' + (x.s === best ? "top" : "") + '"><td>' + esc(e.name) + (x.s === best ? " ★" : "") +
+      '<small>' + TITLES[e.kind] + '</small></td><td class="n">' + money(Math.round(e.rate*100)) +
+      '</td><td>' + esc(p) + '</td><td class="n">' + money(x.s) +
+      '</td><td><button class="del" data-id="' + e.id + '" aria-label="Удалить ' + esc(e.name) + '">✕</button></td></tr>';
+  }).join("") : '<tr><td colspan="5" class="empty">Ведомость пуста</td></tr>';
+  $("foot").innerHTML = rows.length ? '<tr><td colspan="3">Общий фонд</td><td class="n">' + money(total) + '</td><td></td></tr>' : "";
 
-print()
+  var sorted = rows.slice().sort(function(a,b){return b.s - a.s;}), used = {};
+  $("chart").innerHTML = sorted.length ? sorted.map(function(x){
+    var segs = parts(x.e).filter(function(p){return p[1] > 0;}).map(function(p){
+      used[p[0]] = 1;
+      return '<div class="seg" title="' + p[0] + ': ' + money(p[1]) + '" style="width:' + (p[1] / x.s * 100) + '%;background:' + COLORS[p[0]] + '"></div>';
+    }).join("");
+    return '<div class="row"><div class="who"><b>' + esc(x.e.name) + '</b><span>' + TITLES[x.e.kind] + '</span></div>' +
+      '<div class="bar"><div class="track" style="flex:1 1 0">' + '<div style="display:flex;width:' + (x.s / best * 100) + '%">' + segs + '</div></div>' +
+      '<span class="val">' + money(x.s) + (x.s === best ? " ★" : "") + '</span></div></div>';
+  }).join("") : '<div class="empty">Нет данных</div>';
+  $("legend").innerHTML = Object.keys(COLORS).filter(function(k){return used[k];}).map(function(k){
+    return '<span><i style="background:' + COLORS[k] + '"></i>' + k + '</span>';
+  }).join("");
+}
 
-#задача 15
-def number(lines):
-    return [f"{i}: {line}" for i, line in enumerate(lines, 1)]
-print(number(["Hello", "World", "Python"]))
-print(number(["This", "is", "a", "test"]))
+function syncForm(){
+  var k = $("kind").value;
+  $("rateLbl").textContent = k === "hourly" ? "Ставка за час, сом" : "Оклад, сом";
+  $("extraWrap").hidden = k === "office";
+  $("extraLbl").textContent = k === "hourly" ? "Отработано часов" : "Продажи за месяц, сом";
+}
+function showErr(msg){var el = $("err"); el.textContent = msg || ""; el.classList.toggle("show", !!msg);}
 
-print()
+$("kind").addEventListener("change", syncForm);
+function addEmployee(){
+  try{
+    var name = $("name").value.trim();
+    if (!name) throw new Error("Имя: не может быть пустым");
+    var kind = $("kind").value;
+    var e = {id:nextId, name:name.slice(0, 40), kind:kind, rate:parseNum($("rate").value, kind === "hourly" ? "Ставка" : "Оклад", true)};
+    if (kind === "hourly") e.extra = parseNum($("extra").value, "Часы", false);
+    if (kind === "sales") e.extra = parseNum($("extra").value, "Продажи", false);
+    nextId++; staff.push(e); showErr("");
+    $("name").value = ""; $("rate").value = ""; $("extra").value = "";
+    saveStaff();
+    render();
+  }catch(err){showErr(err.message);}
+}
+$("add").addEventListener("click", addEmployee);
+$("form").addEventListener("keydown", function(ev){
+  if (ev.key === "Enter" && ev.target.tagName === "INPUT"){ev.preventDefault(); addEmployee();}
+});
+$("body").addEventListener("click", function(ev){
+  var b = ev.target.closest("button[data-id]");
+  if (!b) return;
+  staff = staff.filter(function(e){return String(e.id) !== b.dataset.id;});
+  saveStaff();
+  render();
+});
 
-#задача 16
-def is_valid_walk(walk):
-    return len(walk) == 10 and walk.count('n') == walk.count('s') and walk.count('e') == walk.count('w')
-print(is_valid_walk(['n', 's', 'n', 's', 'n', 's', 'n', 's', 'n', 's']))
-print(is_valid_walk(['n', 's', 'e', 'w', 'n', 's', 'e', 'w', 'n', 's']))
-
-print()
-
-#задача 17
-def number(bus_stops):
-    return sum(on - off for on, off in bus_stops)
-print(number([(10, 0), (3, 5), (5, 8)]))
-print(number([(3, 0), (9, 1), (4, 10), (12, 2), (6, 1), (7, 10)]))  
-
-print()
-
-#задача 18
-def high(x):
-    return max(x.split(), key=lambda w: sum(ord(c) - 96 for c in w))
-print(high("man i need a taxi up to ubud"))
-print(high("what time are we climbing up the volcano"))
-print(high("take me to semynak"))
-
-print()
-
-#задача 19
-def find_uniq(arr):
-    return next(x for x in set(arr) if arr.count(x) == 1)
-print(find_uniq([1, 1, 1, 2, 1, 1]))
-print(find_uniq([0, 0, 0.55, 0, 0]))
-print(find_uniq([3, 3, 3, 3, 3, 4]))
-
-print()
-
-#задача 20
-def is_anagram(test, original):
-    return sorted(test.lower()) == sorted(original.lower())
-print(is_anagram("listen", "silent"))
-print(is_anagram("triangle", "integral"))
-print(is_anagram("hello", "world")) 
-
-print()
-
-#задача 21
-def gimme(input_array):
-    return input_array.index(sorted(input_array)[1])
-print(gimme([2, 3, 1]))
-print(gimme([5, 10, 14]))
-
-print()
-
-#задача 22
-def xo(s):
-    return s.lower().count('x') == s.lower().count('o')
-print(xo("xo"))
-print(xo("xxoo"))
-print(xo("Hello, my name is Alex"))
-
-print()
-
-#задача 24
-def dont_give_me_five(start,end):
-    return sum('5' not in str(i) for i in range(start, end + 1))
-print(dont_give_me_five(1, 9))
-print(dont_give_me_five(4, 17))
-
-print()
-
-#задача 25
-def max_multiple(divisor, bound):
-    return bound - (bound % divisor)
-print(max_multiple(3, 10))
-print(max_multiple(7, 20))
-
-print()
-
-#задача 26
-def square_digits(num):
-    return int(''.join(str(int(c)**2) for c in str(num)))  
-print(square_digits(9119))
-print(square_digits(1234))
-
-print()
-
-#задача 27
-def printer_error(s):
-    return f"{sum(c > 'm' for c in s)}/{len(s)}"
-print(printer_error("aaabbbbhaijjjm"))
-print(printer_error("aaaxbbbbyyhwawiwjjjwwm"))
-
-print()
-
-#задача 28
-import heapq
-
-def queue_time(customers, n):
-    t = [0] * n
-    for c in customers:
-        heapq.heappushpop(t, t[0] + c)
-    return max(t, default=0)
-print(queue_time([5, 3, 4], 1))
-print(queue_time([10, 2, 3, 3], 2))
-print(queue_time([2, 3, 10], 2))
-
-print()
-
-#задача 29
-def in_array(array1, array2):
-    return sorted(set(a for a in array1 if any(a in b for b in array2)))
-print(in_array(["arp", "live", "strong"], ["lively", "alive", "harp", "sharp", "armstrong"]))
-print(in_array(["tarp", "mice", "bull"], ["lively", "alive", "harp", "sharp", "armstrong"]))
-
-print()
-
-#задача 30
-def stray(arr):
-    return min(set(arr), key=arr.count)
-print(stray([1, 1, 2]))
-print(stray([17, 17, 3, 17, 17, 17, 17]))
-
-print()
-
-#задача 31
-def capitalize(s):
-    return ["".join(c.upper() if i % 2 == e else c for i, c in enumerate(s)) for e in (0, 1)]
-print(capitalize("abcdef"))
-print(capitalize("Hello World"))
-
-print()
-
-#задача 32
-def check_exam(arr1,arr2):
-    return max(0, sum(4 if a == b else (-1 if b else 0) for a, b in zip(arr1, arr2)))
-print(check_exam(["a", "b", "c", "d"], ["a", "b", "c", "d"]))
-print(check_exam(["a", "b", "c", "d"], ["a", "b", "c", ""]))
-
-print()
-
-#задача 33
-def solution(s):
-    return "".join(c if c.islower() else f" {c}" for c in s)
-print(solution("camelCase"))
-print(solution("thisIsATest"))
-
-print()
-
-#задача 34
-def sequence_sum(begin_number, end_number, step):
-    return sum(range(begin_number, end_number + 1, step))
-print(sequence_sum(2, 10, 2))
-print(sequence_sum(1, 5, 1))
-
-print()
-
-#задача 35
-def solve(s):
-    return s.upper() if sum(c.isupper() for c in s) * 2 > len(s) else s.lower()
-print(solve("Hello World"))
-print(solve("hELLO wORLD"))
-
-print()
+staff = loadStaff();
+nextId = staff.reduce(function(m, e){return Math.max(m, Number(e.id) || 0);}, 0) + 1;
+syncForm(); render();
+</script>
+</body>
+</html>
