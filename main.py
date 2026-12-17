@@ -308,3 +308,61 @@ function isYm(s){
   if (typeof s !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) return false;
   var y = Number(s.slice(0, 4)); return y >= 2000 && y <= 2100;
 }
+function shiftYm(s, d){
+  var p = s.split("-"), dt = new Date(Number(p[0]), Number(p[1]) - 1 + d, 1);
+  return dt.getFullYear() + "-" + pad2(dt.getMonth() + 1);
+}
+function monthLabel(s){
+  var p = s.split("-");
+  return new Date(Number(p[0]), Number(p[1]) - 1, 1).toLocaleDateString("ru-RU", {month:"long", year:"numeric"});
+}
+function toast(msg, isErr){
+  var el = $("toast"); el.textContent = msg;
+  el.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){el.className = "toast";}, 4500);
+}
+
+/* ---------- Деньги: считаем в целых тыйынах ---------- */
+function parseNum(raw, field, lo, hi, loExclusive){
+  var s = String(raw).trim().replace(",", ".").replace(/\s/g, "");
+  if (s === "") throw new Error(field + ": введите число");
+  var n = Number(s);
+  if (!isFinite(n)) throw new Error(field + ": нужно число");
+  if (loExclusive ? n <= lo : n < lo) throw new Error(field + (loExclusive ? ": должно быть больше " : ": не меньше ") + lo);
+  if (n > hi) throw new Error(field + ": не больше " + hi.toLocaleString("ru-RU"));
+  return n;
+}
+function roundDiv(num, den){return Math.floor((num + den / 2) / den);}
+function pct(v, p){return roundDiv(v * Math.round(p * 100), 10000);}
+
+function parts(e, val, S){
+  var r = Math.round(e.rate * 100);
+  if (e.kind === "office") return [["Оклад", r]];
+  if (e.kind === "hourly"){
+    var h = Math.round((val || 0) * 100), nh = Math.round(S.norm * 100), k = Math.round(S.otk * 1000);
+    var reg = Math.min(h, nh), ot = Math.max(h - nh, 0);
+    return [["Часы по ставке", roundDiv(r * reg, 100)], ["Сверхурочные", roundDiv(r * ot * k, 100000)]];
+  }
+  var s = Math.round((val || 0) * 100);
+  return [["Оклад", r], ["Бонус с продаж", pct(s, S.pct)]];
+}
+function calc(e, val, S, a){
+  a = a || {};
+  var p = parts(e, val, S), bonus = Math.round((a.bonus || 0) * 100);
+  if (bonus > 0) p.push(["Премия", bonus]);
+  var g = p.reduce(function(sum, x){return sum + x[1];}, 0);
+  var t = pct(g, S.tax), c = pct(g, S.emp), net = g - t - c;
+  var fine = Math.round((a.fine || 0) * 100), adv = Math.round((a.adv || 0) * 100);
+  return {parts:p, gross:g, tax:t, emp:c, net:net, er:pct(g, S.er), bonus:bonus, fine:fine, adv:adv, pay:net - fine - adv};
+}
+
+/* ---------- Данные: проверка, загрузка, сохранение ---------- */
+function isNum(x, lo, hi){return typeof x === "number" && isFinite(x) && x >= lo && x <= hi;}
+function cleanSettings(s){
+  s = (s && typeof s === "object") ? s : {};
+  var d = DEF_SETTINGS, o = {};
+  o.org = typeof s.org === "string" ? s.org.slice(0, 60) : "";
+  o.logo = (typeof s.logo === "string" && s.logo.length <= MAX_LOGO && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(s.logo)) ? s.logo : "";
+  o.note = typeof s.note === "string" ? s.note.slice(0, 120) : "";
+  ["tax", "emp", "er", "pct"].forEa
