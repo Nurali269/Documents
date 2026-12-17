@@ -1,394 +1,368 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Расчёт зарплаты</title>
-<style>
-:root{
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
-  --bg:#f6f7f9;--card:#fff;--text:#1d2330;--muted:#667085;--line:#e4e7ec;--accent:#4C78A8;
-  --c-base:#4C78A8;--c-hours:#72B7B2;--c-over:#F58518;--c-bonus:#54A24B;--err:#b42318;--errbg:#fef3f2;
-  color-scheme:light;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#12151b;--card:#1a1f28;--text:#e8ebf0;--muted:#98a2b3;--line:#2c3340;--accent:#7aa5d2;
-    --err:#fda29b;--errbg:#3a1a17;color-scheme:dark;
+/* ---------- Закрытие месяца ---------- */
+function toggleMonth(){
+  var mo = ensureMonth(ym);
+  if (mo.closed){mo.closed = false; mo.snap = null; logEv("Месяц открыт заново: " + monthLabel(ym)); toast("Месяц открыт");}
+  else{
+    mo.snap = JSON.parse(JSON.stringify({staff:state.staff, vals:mo.vals, adj:mo.adj || {}, settings:state.settings}));
+    mo.closed = true; logEv("Месяц закрыт: " + monthLabel(ym)); toast("Месяц закрыт и зафиксирован");
   }
-}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*,*::before,*::after{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-main{max-width:920px;margin:0 auto;padding:20px 16px 90px}
-h1{font-size:24px;margin:0 0 4px}
-h2{font-size:16px;margin:0 0 12px}
-.sub{color:var(--muted);margin:0 0 16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
-.stat small{color:var(--muted);display:block}
-.stat b{font-size:18px;overflow-wrap:anywhere}
-.form,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
-label{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
-input,select,button{font:inherit;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);min-width:0}
-button{cursor:pointer;background:var(--accent);color:#fff;border-color:transparent;font-weight:600}
-button.ghost{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:500}
-button.small{padding:5px 10px;font-size:13px}
-.bar2{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.period{display:flex;align-items:center;gap:10px}
-.period .pmid{flex:1;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
-.period input{max-width:200px;text-align:center}
-#monthName{text-transform:capitalize}
-.emp{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
-.emp.top{background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.eh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.eh small,.meta{color:var(--muted);font-size:12px;display:block}
-.net{text-align:right}.net b{font-size:18px;font-variant-numeric:tabular-nums}
-.eb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
-.eb label{flex-direction:row;align-items:center;gap:8px}
-.eb input{width:120px}
-.ea{display:flex;flex-wrap:wrap;gap:8px}
-.row{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;margin:10px 0}
-.who b{display:block}.who span{font-size:12px;color:var(--muted)}
-.bar{display:flex;align-items:center;gap:10px}
-.track{display:flex;height:28px;border-radius:6px;overflow:hidden}
-.seg{height:100%}
-.val2{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
-.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:13px;color:var(--muted)}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.empty{color:var(--muted);padding:12px 0}
-.note{color:var(--muted);font-size:13px;margin:10px 0 0}
-details summary{cursor:pointer;font-weight:600}
-.toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:10px 14px;border-radius:10px;background:var(--text);color:var(--bg);display:none;z-index:20}
-.toast.show{display:block}.toast.err{background:var(--errbg);color:var(--err);border:1px solid var(--err)}
-.slip-wrap{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:10}
-.slip-wrap[hidden]{display:none}
-.slip{background:var(--card);color:var(--text);border-radius:12px;padding:20px;width:100%;max-width:520px}
-.slip table{width:100%;border-collapse:collapse;margin:10px 0}
-.slip td{padding:6px 0;border-bottom:1px solid var(--line)}
-.slip td.n{text-align:right;font-variant-numeric:tabular-nums}
-.slip tr.b td{font-weight:700}
-.sign{margin-top:28px;display:flex;justify-content:space-between;gap:20px;font-size:13px;color:var(--muted)}
-.sign span{flex:1;border-top:1px solid var(--muted);padding-top:4px}
-@media (max-width:520px){
-  .row{grid-template-columns:1fr;gap:4px}
-  .card{padding:12px}
-}
-@media print{
-  :root:not([data-theme="light"]){--bg:#fff;--card:#fff;--text:#000;--muted:#444;--line:#999}
-  body.has-slip main,body.has-slip .toast{display:none}
-  .slip-wrap{position:static;background:none;padding:0;display:block}
-  .slip{border-radius:0;max-width:none;padding:0}
-  .noprint{display:none}
-}
-</style>
-</head>
-<body>
-<main>
-  <h1>Расчёт зарплаты</h1>
-  <p class="sub">Оклад, почасовая оплата со сверхурочными и оклад + процент от продаж. Налоги и взносы настраиваются ниже.</p>
-
-  <section class="card period">
-    <button id="prev" class="ghost" aria-label="Предыдущий месяц">‹</button>
-    <div class="pmid"><b id="monthName"></b><input type="month" id="period" aria-label="Выбрать месяц"></div>
-    <button id="next" class="ghost" aria-label="Следующий месяц">›</button>
-  </section>
-
-  <div class="stats">
-    <div class="stat"><small>Начислено</small><b id="sGross">—</b></div>
-    <div class="stat"><small>К выдаче</small><b id="sNet">—</b></div>
-    <div class="stat"><small>Удержано (налог и взнос)</small><b id="sWith">—</b></div>
-    <div class="stat"><small>Взносы работодателя</small><b id="sEr">—</b></div>
-    <div class="stat"><small>Наибольшее начисление</small><b id="sTop">—</b></div>
-  </div>
-
-  <section class="card" id="formCard">
-    <h2 id="formTitle">Добавить сотрудника</h2>
-    <div class="form" id="form">
-      <label>Имя<input id="name" placeholder="Например, Айбек" maxlength="40"></label>
-      <label>Тип
-        <select id="kind">
-          <option value="office">Офис (оклад)</option>
-          <option value="hourly">Почасовик</option>
-          <option value="sales">Продажи</option>
-        </select>
-      </label>
-      <label><span id="rateLbl">Оклад, сом</span><input id="rate" inputmode="decimal" placeholder="35000"></label>
-      <button type="button" id="add">Добавить</button>
-      <button type="button" id="cancel" class="ghost" hidden>Отмена</button>
-    </div>
-    <p class="note">Часы и продажи за месяц вводятся в карточке сотрудника ниже.</p>
-  </section>
-
-  <section class="card">
-    <h2>Ведомость</h2>
-    <div id="list"></div>
-    <div class="bar2">
-      <button type="button" id="closeBtn" class="ghost"></button>
-      <button type="button" id="csvBtn" class="ghost">Скачать CSV для Excel</button>
-    </div>
-    <p class="note">Закрытый месяц фиксируется: ставки и настройки на момент закрытия больше не меняют его суммы.</p>
-  </section>
-
-  <section class="card">
-    <h2>Диаграмма: из чего складывается начисление</h2>
-    <div id="chart"></div>
-    <div class="legend" id="legend"></div>
-  </section>
-
-  <section class="card">
-    <details id="settings">
-      <summary>Настройки расчёта</summary>
-      <div class="grid" style="margin-top:12px">
-        <label>Название организации (для листка)<input id="s_org" maxlength="60"></label>
-        <label>Подоходный налог, %<input id="s_tax" inputmode="decimal"></label>
-        <label>Взнос работника в Соцфонд, %<input id="s_emp" inputmode="decimal"></label>
-        <label>Взнос работодателя, %<input id="s_er" inputmode="decimal"></label>
-        <label>Норма часов в месяц<input id="s_norm" inputmode="decimal"></label>
-        <label>Коэффициент сверхурочных<input id="s_otk" inputmode="decimal"></label>
-        <label>Бонус с продаж, %<input id="s_pct" inputmode="decimal"></label>
-        <button type="button" id="saveSet">Сохранить настройки</button>
-      </div>
-      <p class="note">Значения по умолчанию ориентировочные. Ставки налогов и взносов в Кыргызстане меняются, сверьте их с бухгалтером или на сайте налоговой службы. Настройки влияют на открытые месяцы. Подоходный налог и взносы считаются от всего начисления.</p>
-    </details>
-  </section>
-
-  <section class="card">
-    <h2>Резервная копия</h2>
-    <div class="bar2" style="margin-top:0">
-      <button type="button" id="backupBtn" class="ghost">Сохранить копию данных</button>
-      <button type="button" id="restoreBtn" class="ghost">Загрузить копию</button>
-      <input type="file" id="file" accept=".json,application/json" hidden>
-    </div>
-    <p class="note">Данные хранятся только в этом браузере на этом устройстве. Делайте копию регулярно. Загрузка копии заменяет текущие данные.</p>
-  </section>
-</main>
-
-<div id="slipWrap" class="slip-wrap" hidden>
-  <div class="slip" role="dialog" aria-label="Расчётный листок">
-    <div id="slipBody"></div>
-    <div class="bar2 noprint">
-      <button type="button" id="slipPrint">Печать</button>
-      <button type="button" id="slipClose" class="ghost">Закрыть</button>
-    </div>
-  </div>
-</div>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-<script>
-"use strict";
-var KEY = "payroll-v2", OLD_KEY = "salary-staff-v1";
-var TITLES = {office:"Офис", hourly:"Почасовик", sales:"Продажи"};
-var COLORS = {"Оклад":"var(--c-base)","Часы по ставке":"var(--c-hours)","Сверхурочные":"var(--c-over)","Бонус с продаж":"var(--c-bonus)"};
-var DEF_SETTINGS = {org:"", tax:10, emp:10, er:17.25, norm:160, otk:1.5, pct:5};
-var MAX_SALARY = 1e7, MAX_HOURLY = 1e5, MAX_HOURS = 744, MAX_SALES = 1e9;
-
-var state = null, ym = curYm(), editId = null;
-var armedKey = null, armedTimer = null, toastTimer = null;
-
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-function money(t){return (t/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});}
-function pad2(n){return n < 10 ? "0" + n : "" + n;}
-function curYm(){var d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1);}
-function isYm(s){
-  if (typeof s !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) return false;
-  var y = Number(s.slice(0, 4)); return y >= 2000 && y <= 2100;
-}
-function shiftYm(s, d){
-  var p = s.split("-"), dt = new Date(Number(p[0]), Number(p[1]) - 1 + d, 1);
-  return dt.getFullYear() + "-" + pad2(dt.getMonth() + 1);
-}
-function monthLabel(s){
-  var p = s.split("-");
-  return new Date(Number(p[0]), Number(p[1]) - 1, 1).toLocaleDateString("ru-RU", {month:"long", year:"numeric"});
-}
-function toast(msg, isErr){
-  var el = $("toast"); el.textContent = msg;
-  el.className = "toast show" + (isErr ? " err" : "");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){el.className = "toast";}, 4500);
+  save(); render();
 }
 
-/* ---------- Деньги: считаем в целых тыйынах ---------- */
-function parseNum(raw, field, lo, hi, loExclusive){
-  var s = String(raw).trim().replace(",", ".").replace(/\s/g, "");
-  if (s === "") throw new Error(field + ": введите число");
-  var n = Number(s);
-  if (!isFinite(n)) throw new Error(field + ": нужно число");
-  if (loExclusive ? n <= lo : n < lo) throw new Error(field + (loExclusive ? ": должно быть больше " : ": не меньше ") + lo);
-  if (n > hi) throw new Error(field + ": не больше " + hi.toLocaleString("ru-RU"));
-  return n;
-}
-function roundDiv(num, den){return Math.floor((num + den / 2) / den);}
-function pct(v, p){return roundDiv(v * Math.round(p * 100), 10000);}
-
-function parts(e, val, S){
-  var r = Math.round(e.rate * 100);
-  if (e.kind === "office") return [["Оклад", r]];
-  if (e.kind === "hourly"){
-    var h = Math.round((val || 0) * 100), nh = Math.round(S.norm * 100), k = Math.round(S.otk * 1000);
-    var reg = Math.min(h, nh), ot = Math.max(h - nh, 0);
-    return [["Часы по ставке", roundDiv(r * reg, 100)], ["Сверхурочные", roundDiv(r * ot * k, 100000)]];
-  }
-  var s = Math.round((val || 0) * 100);
-  return [["Оклад", r], ["Бонус с продаж", pct(s, S.pct)]];
-}
-function calc(e, val, S){
-  var p = parts(e, val, S), g = p.reduce(function(a, x){return a + x[1];}, 0);
-  var t = pct(g, S.tax), c = pct(g, S.emp);
-  return {parts:p, gross:g, tax:t, emp:c, net:g - t - c, er:pct(g, S.er)};
-}
-
-/* ---------- Данные: проверка, загрузка, сохранение ---------- */
-function isNum(x, lo, hi){return typeof x === "number" && isFinite(x) && x >= lo && x <= hi;}
-function cleanSettings(s){
-  s = (s && typeof s === "object") ? s : {};
-  var d = DEF_SETTINGS, o = {};
-  o.org = typeof s.org === "string" ? s.org.slice(0, 60) : "";
-  ["tax", "emp", "er", "pct"].forEach(function(k){o[k] = isNum(s[k], 0, 100) ? s[k] : d[k];});
-  o.norm = isNum(s.norm, 1, MAX_HOURS) ? s.norm : d.norm;
-  o.otk = isNum(s.otk, 1, 5) ? s.otk : d.otk;
-  if (o.tax + o.emp > 100){o.tax = d.tax; o.emp = d.emp;}
-  return o;
-}
-function cleanStaff(list){
-  var out = [], seen = {};
-  if (!Array.isArray(list)) return out;
-  list.forEach(function(e){
-    if (!e || typeof e !== "object" || !TITLES[e.kind] || typeof e.name !== "string") return;
-    if (!isNum(e.id, 1, 1e9) || e.id % 1 !== 0 || seen[e.id]) return;
-    var maxRate = e.kind === "hourly" ? MAX_HOURLY : MAX_SALARY;
-    if (!isNum(e.rate, 0, maxRate) || e.rate <= 0) return;
-    seen[e.id] = 1;
-    out.push({id:e.id, name:e.name.slice(0, 40), kind:e.kind, rate:e.rate});
-  });
-  return out;
-}
-function cleanVals(v, staff){
-  var out = {};
-  if (!v || typeof v !== "object") return out;
-  staff.forEach(function(e){
-    if (e.kind === "office") return;
-    var x = v[e.id];
-    if (isNum(x, 0, e.kind === "hourly" ? MAX_HOURS : MAX_SALES)) out[e.id] = x;
-  });
-  return out;
-}
-function cleanState(raw){
-  if (!raw || typeof raw !== "object") return null;
-  var staff = cleanStaff(raw.staff);
-  var st = {settings:cleanSettings(raw.settings), staff:staff, months:{}, nextId:1};
-  var m = (raw.months && typeof raw.months === "object") ? raw.months : {};
-  Object.keys(m).forEach(function(k){
-    if (!isYm(k) || !m[k] || typeof m[k] !== "object") return;
-    var mo = {vals:cleanVals(m[k].vals, staff), closed:false, snap:null};
-    if (m[k].closed === true && m[k].snap && typeof m[k].snap === "object"){
-      var ss = cleanStaff(m[k].snap.staff);
-      mo.closed = true;
-      mo.snap = {staff:ss, vals:cleanVals(m[k].snap.vals, ss), settings:cleanSettings(m[k].snap.settings)};
-    }
-    st.months[k] = mo;
-  });
-  st.nextId = staff.reduce(function(a, e){return Math.max(a, e.id);}, 0) + 1;
-  return st;
-}
-function defaultState(){
-  var months = {}; months[curYm()] = {vals:{2:180, 3:300000}, closed:false, snap:null};
-  return cleanState({
-    settings:DEF_SETTINGS,
-    staff:[{id:1, name:"Айбек", kind:"office", rate:35000},
-           {id:2, name:"Бермет", kind:"hourly", rate:200},
-           {id:3, name:"Нурлан", kind:"sales", rate:20000}],
-    months:months
-  });
-}
-function migrate(arr){
-  if (!Array.isArray(arr)) return defaultState();
-  var vals = {};
-  arr.forEach(function(e){if (e && typeof e.extra === "number") vals[e.id] = e.extra;});
-  var months = {}; months[curYm()] = {vals:vals};
-  return cleanState({staff:arr, months:months});
-}
-function load(){
+/* ---------- Настройки ---------- */
+function applySettings(){
   try{
-    var raw = localStorage.getItem(KEY);
-    if (raw !== null){var s = cleanState(JSON.parse(raw)); if (s) return s;}
-    var old = localStorage.getItem(OLD_KEY);
-    if (old !== null) return migrate(JSON.parse(old));
-  }catch(err){}
-  return defaultState();
-}
-function save(){
-  try{localStorage.setItem(KEY, JSON.stringify(state));}catch(err){}
-}
-function ensureMonth(k){
-  if (!state.months[k]) state.months[k] = {vals:{}, closed:false, snap:null};
-  return state.months[k];
-}
-function ctx(){
-  var mo = state.months[ym];
-  if (mo && mo.closed && mo.snap) return {closed:true, staff:mo.snap.staff, vals:mo.snap.vals, S:mo.snap.settings};
-  return {closed:false, staff:state.staff, vals:mo ? mo.vals : {}, S:state.settings};
-}
-function rowsOf(c){
-  return c.staff.map(function(e){var v = c.vals[e.id] || 0; return {e:e, v:v, c:calc(e, v, c.S)};});
-}
-
-/* ---------- Подтверждение двойным нажатием ---------- */
-function twoStep(key, btn, fn){
-  if (armedKey === key){clearTimeout(armedTimer); armedKey = null; fn(); return;}
-  armedKey = key; btn.textContent = "Точно? Ещё раз";
-  clearTimeout(armedTimer);
-  armedTimer = setTimeout(function(){armedKey = null; render();}, 4000);
+    var S = {
+      logo:state.settings.logo || "",
+      org:$("s_org").value.trim().slice(0, 60),
+      note:$("s_note").value.trim().slice(0, 120),
+      tax:parseNum($("s_tax").value, "Подоходный налог", 0, 100),
+      emp:parseNum($("s_emp").value, "Взнос работника", 0, 100),
+      er:parseNum($("s_er").value, "Взнос работодателя", 0, 100),
+      norm:parseNum($("s_norm").value, "Норма часов", 1, MAX_HOURS),
+      otk:parseNum($("s_otk").value, "Коэффициент", 1, 5),
+      pct:parseNum($("s_pct").value, "Бонус с продаж", 0, 100)
+    };
+    if (S.tax + S.emp > 100) throw new Error("Налог и взнос работника вместе не могут быть больше 100 %");
+    var names = {tax:"подоходный налог", emp:"взнос работника", er:"взнос работодателя", norm:"норма часов", otk:"коэф. сверхурочных", pct:"бонус с продаж"}, chg = [];
+    Object.keys(names).forEach(function(k){if (state.settings[k] !== S[k]) chg.push(names[k] + " " + state.settings[k] + " → " + S[k]);});
+    if (state.settings.org !== S.org) chg.push("название организации");
+    if (state.settings.note !== S.note) chg.push("пометка на документах");
+    if (chg.length) logEv("Изменены настройки: " + chg.join(", "));
+    state.settings = S; save(); render();
+    toast("Настройки сохранены");
+  }catch(err){toast(err.message, true);}
 }
 
-/* ---------- Отрисовка ---------- */
-function render(){
-  var c = ctx(), rows = rowsOf(c);
-  var gross = 0, net = 0, withh = 0, er = 0, best = 0;
-  rows.forEach(function(r){
-    gross += r.c.gross; net += r.c.net; withh += r.c.tax + r.c.emp; er += r.c.er;
-    if (r.c.gross > best) best = r.c.gross;
+/* ---------- Экспорт ---------- */
+function csvCell(v){
+  var s = String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function csvMoney(t){return (t / 100).toFixed(2).replace(".", ",");}
+function download(name, text, mime, bom){
+  var blob = new Blob([(bom ? "\uFEFF" : "") + text], {type:mime});
+  var url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);}, 1000);
+}
+function exportCsv(){
+  try{
+    var c = ctx(), rows = rowsOf(c);
+    if (!rows.length) throw new Error("Нет данных для экспорта");
+    var lines = [["Сотрудник", "Тип", "Ставка/оклад", "Часы или продажи", "Начислено", "Из них премия", "Подоходный налог", "Взнос работника", "Штраф", "Аванс", "К выдаче", "Взнос работодателя"]];
+    var t = {g:0, b:0, t:0, e:0, f:0, a:0, n:0, r:0};
+    rows.forEach(function(r){
+      lines.push([r.e.name, TITLES[r.e.kind], csvMoney(Math.round(r.e.rate * 100)), r.e.kind === "office" ? "" : String(r.v).replace(".", ","),
+        csvMoney(r.c.gross), csvMoney(r.c.bonus), csvMoney(r.c.tax), csvMoney(r.c.emp), csvMoney(r.c.fine), csvMoney(r.c.adv), csvMoney(r.c.pay), csvMoney(r.c.er)]);
+      t.g += r.c.gross; t.b += r.c.bonus; t.t += r.c.tax; t.e += r.c.emp; t.f += r.c.fine; t.a += r.c.adv; t.n += r.c.pay; t.r += r.c.er;
+    });
+    lines.push(["Итого", "", "", "", csvMoney(t.g), csvMoney(t.b), csvMoney(t.t), csvMoney(t.e), csvMoney(t.f), csvMoney(t.a), csvMoney(t.n), csvMoney(t.r)]);
+    var text = lines.map(function(l){return l.map(csvCell).join(";");}).join("\r\n");
+    download("zarplata-" + ym + ".csv", text, "text/csv;charset=utf-8", true);
+    toast("Файл CSV сформирован");
+  }catch(err){toast(err.message, true);}
+}
+
+/* ---------- Резервная копия ---------- */
+function backup(){
+  try{
+    state.lastBackup = new Date().toISOString(); logEv("Создана резервная копия"); save(); render();
+    download("zarplata-backup-" + curYm() + ".json", JSON.stringify(state, null, 2), "application/json", false);
+    toast("Копия сформирована");
+  }catch(err){toast("Не удалось сохранить копию", true);}
+}
+function restore(file){
+  if (!file) return;
+  if (file.size > 5e6){toast("Файл слишком большой", true); return;}
+  var fr = new FileReader();
+  fr.onload = function(){
+    try{
+      var s = cleanState(JSON.parse(String(fr.result)));
+      if (!s) throw new Error("bad");
+      state = s; logEv("Данные загружены из копии"); save(); stopEdit(); fillSettings(); render();
+      toast("Данные загружены из копии");
+    }catch(err){toast("Файл не похож на копию этого приложения", true);}
+  };
+  fr.onerror = function(){toast("Не удалось прочитать файл", true);};
+  fr.readAsText(file);
+}
+
+/* ---------- Расчётный листок ---------- */
+function openSlip(id){
+  var c = ctx(), r = null;
+  rowsOf(c).forEach(function(x){if (x.e.id === id) r = x;});
+  if (!r) return;
+  var S = c.S, p = r.c, h = "";
+  if (S.logo) h += '<img class="slogo" alt="" src="' + S.logo + '">';
+  h += '<h2 style="margin-bottom:2px">Расчётный листок</h2>';
+  if (S.org) h += '<div>' + esc(S.org) + '</div>';
+  h += '<div class="meta">Период: ' + esc(monthLabel(ym)) + '</div>';
+  h += '<div style="margin-top:8px"><b>' + esc(r.e.name) + '</b> <span class="meta" style="display:inline">(' + TITLES[r.e.kind] + ')</span></div>';
+  h += '<table><tbody>';
+  p.parts.forEach(function(x){if (x[1] > 0 || p.parts.length === 1) h += '<tr><td>' + x[0] + '</td><td class="n">' + money(x[1]) + '</td></tr>';});
+  h += '<tr class="b"><td>Всего начислено</td><td class="n">' + money(p.gross) + '</td></tr>';
+  h += '<tr><td>Подоходный налог (' + S.tax + ' %)</td><td class="n">−' + money(p.tax) + '</td></tr>';
+  h += '<tr><td>Взнос в Соцфонд (' + S.emp + ' %)</td><td class="n">−' + money(p.emp) + '</td></tr>';
+  h += '<tr class="b"><td>После налогов и взносов</td><td class="n">' + money(p.net) + '</td></tr>';
+  if (p.fine > 0) h += '<tr><td>Штраф</td><td class="n">−' + money(p.fine) + '</td></tr>';
+  if (p.adv > 0) h += '<tr><td>Аванс (уже выдан)</td><td class="n">−' + money(p.adv) + '</td></tr>';
+  h += '<tr class="b"><td>К выдаче, сом</td><td class="n">' + money(p.pay) + '</td></tr>';
+  h += '</tbody></table>';
+  h += '<div class="meta">Взносы работодателя (' + S.er + ' %), за счёт организации: ' + money(p.er) + '</div>';
+  if (S.note) h += '<div class="meta" style="margin-top:6px">' + esc(S.note) + '</div>';
+  h += '<div class="sign"><span>Подпись работодателя</span><span>Подпись сотрудника</span></div>';
+  $("slipBox").classList.remove("wide");
+  $("slipBody").innerHTML = h;
+  $("slipWrap").hidden = false; document.body.classList.add("has-slip");
+}
+function closeSlip(){$("slipWrap").hidden = true; document.body.classList.remove("has-slip");}
+
+/* ---------- События ---------- */
+function go(s){ym = s; render();}
+$("prev").addEventListener("click", function(){go(shiftYm(ym, -1));});
+$("next").addEventListener("click", function(){go(shiftYm(ym, 1));});
+$("period").addEventListener("change", function(){if (isYm(this.value)) go(this.value); else render();});
+$("kind").addEventListener("change", syncForm);
+$("add").addEventListener("click", saveEmployee);
+$("cancel").addEventListener("click", stopEdit);
+$("form").addEventListener("keydown", function(ev){
+  if (ev.key === "Enter" && ev.target.tagName === "INPUT"){ev.preventDefault(); saveEmployee();}
+});
+$("list").addEventListener("click", function(ev){
+  var b = ev.target.closest("button[data-act]"); if (!b) return;
+  var id = Number(b.dataset.id), act = b.dataset.act;
+  if (act === "slip") openSlip(id);
+  else if (act === "edit") startEdit(id);
+  else if (act === "del") twoStep("del" + id, b, function(){deleteEmployee(id);});
+});
+$("list").addEventListener("change", function(ev){
+  var t = ev.target;
+  if (t.classList && t.classList.contains("val")) setVal(Number(t.dataset.id), t.value);
+});
+$("list").addEventListener("keydown", function(ev){
+  if (ev.key === "Enter" && ev.target.classList.contains("val")) ev.target.blur();
+});
+$("closeBtn").addEventListener("click", function(){twoStep("month", this, toggleMonth);});
+$("csvBtn").addEventListener("click", exportCsv);
+$("saveSet").addEventListener("click", applySettings);
+$("backupBtn").addEventListener("click", backup);
+$("restoreBtn").addEventListener("click", function(){$("file").click();});
+$("file").addEventListener("change", function(){restore(this.files && this.files[0]); this.value = "";});
+$("slipPrint").addEventListener("click", function(){try{window.print();}catch(err){toast("Печать недоступна здесь. Откройте файл в браузере.", true);}});
+$("slipClose").addEventListener("click", closeSlip);
+document.addEventListener("keydown", function(ev){if (ev.key === "Escape") closeSlip();});
+
+/* ---------- Картинки и визуальные блоки ---------- */
+function hueOf(name){var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360; return h;}
+function initials(name){
+  var w = name.trim().split(/\s+/).filter(Boolean);
+  return ((w[0] ? Array.from(w[0])[0] : "?") + (w[1] ? Array.from(w[1])[0] : "")).toUpperCase();
+}
+function avatar(name){
+  return '<span class="av" style="background:hsl(' + hueOf(name) + ' 55% 42%)">' + esc(initials(name)) + '</span>';
+}
+function updateLogoUI(){
+  var S = state.settings, logo = S.logo || "";
+  $("brandLogo").hidden = !logo; if (logo) $("brandLogo").src = logo;
+  $("logoPrev").hidden = !logo; if (logo) $("logoPrev").src = logo;
+  $("logoDel").hidden = !logo;
+  var t = S.org || "Расчёт зарплаты";
+  $("title").textContent = t; document.title = t;
+}
+function loadLogo(file){
+  if (!file) return;
+  if (file.size > 3e6){toast("Картинка слишком большая (до 3 МБ)", true); return;}
+  var fr = new FileReader();
+  fr.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var k = Math.min(1, 240 / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        var url = cv.toDataURL("image/png");
+        if (url.length > MAX_LOGO) url = cv.toDataURL("image/jpeg", 0.8);
+        if (url.length > MAX_LOGO) throw new Error("big");
+        state.settings.logo = url; logEv("Загружен логотип"); save(); render(); toast("Логотип добавлен");
+      }catch(err){toast("Не удалось обработать картинку", true);}
+    };
+    img.onerror = function(){toast("Это не картинка PNG или JPG", true);};
+    img.src = String(fr.result);
+  };
+  fr.onerror = function(){toast("Не удалось прочитать файл", true);};
+  fr.readAsDataURL(file);
+}
+function renderDonut(rows){
+  var T = {net:0, tax:0, emp:0, er:0};
+  rows.forEach(function(r){T.net += r.c.net; T.tax += r.c.tax; T.emp += r.c.emp; T.er += r.c.er;});
+  var total = T.net + T.tax + T.emp + T.er;
+  if (total <= 0){$("donut").innerHTML = '<div class="empty">Нет данных</div>'; return;}
+  var items = [["К выдаче", T.net, "var(--d-net)"], ["Подоходный налог", T.tax, "var(--d-tax)"],
+               ["Взнос работника", T.emp, "var(--d-emp)"], ["Взносы работодателя", T.er, "var(--d-er)"]];
+  var acc = 0, stops = items.map(function(it){
+    var a = acc / total * 100; acc += it[1]; var b = acc / total * 100;
+    return it[2] + " " + a + "% " + b + "%";
   });
-  var tops = rows.filter(function(r){return best > 0 && r.c.gross === best;}).map(function(r){return r.e.name;});
+  $("donut").innerHTML = '<div class="dn" style="background:conic-gradient(' + stops.join(",") + ')"><div class="dn-in"><small>Полная стоимость</small><b>' + money(total) + '</b></div></div>' +
+    '<div class="dl">' + items.map(function(it){
+      return '<div><i style="background:' + it[2] + '"></i>' + it[0] + '<span>' + money(it[1]) + ' · ' + (it[1] / total * 100).toFixed(1).replace(".", ",") + ' %</span></div>';
+    }).join("") + '</div>';
+}
+function renderTrend(){
+  var data = [];
+  for (var i = -5; i <= 0; i++){
+    var k = shiftYm(ym, i);
+    if (k !== ym && !state.months[k]) continue;
+    var g = 0, n = 0;
+    rowsOf(ctx(k)).forEach(function(r){g += r.c.gross; n += r.c.pay;});
+    data.push({k:k, g:g, n:n});
+  }
+  var mx = data.reduce(function(a, d){return Math.max(a, d.g);}, 0);
+  if (mx <= 0){$("trend").innerHTML = '<div class="empty">Нет данных</div>'; return;}
+  $("trend").innerHTML = '<div class="tr">' + data.map(function(d){
+    var hg = Math.round(d.g / mx * 100), hn = d.g > 0 ? Math.round(d.n / d.g * 100) : 0;
+    var lab = new Date(Number(d.k.slice(0, 4)), Number(d.k.slice(5)) - 1, 1).toLocaleDateString("ru-RU", {month:"short"});
+    return '<button type="button" class="tc' + (d.k === ym ? ' cur' : '') + '" data-ym="' + d.k + '" aria-label="' + esc(monthLabel(d.k)) + '">' +
+      '<span class="tv">' + money(d.g).replace(/,00$/, "") + '</span>' +
+      '<span class="tbw"><span class="tb" style="height:' + hg + '%"><span class="tn" style="height:' + hn + '%"></span></span></span>' +
+      '<span class="tl">' + esc(lab) + '</span></button>';
+  }).join("") + '</div>';
+}
+function renderExtras(rows){renderDonut(rows); renderTrend(); updateLogoUI(); renderLog(); updateBanner();}
 
-  $("period").value = ym;
-  $("monthName").textContent = monthLabel(ym) + (c.closed ? " · закрыт" : "");
-  $("sGross").textContent = rows.length ? money(gross) : "—";
-  $("sNet").textContent = rows.length ? money(net) : "—";
-  $("sWith").textContent = rows.length ? money(withh) : "—";
-  $("sEr").textContent = rows.length ? money(er) : "—";
-  $("sTop").textContent = tops.length ? tops.join(", ") + " · " + money(best) : "—";
-  $("closeBtn").textContent = c.closed ? "Открыть месяц заново" : "Закрыть месяц";
+function openRegister(){
+  var c = ctx(), rows = rowsOf(c), S = c.S;
+  if (!rows.length){toast("Ведомость пуста", true); return;}
+  var t = {g:0, t:0, e:0, d:0, n:0}, h = "";
+  if (S.logo) h += '<img class="slogo" alt="" src="' + S.logo + '">';
+  h += '<h2 style="margin-bottom:2px">Платёжная ведомость</h2>';
+  if (S.org) h += '<div>' + esc(S.org) + '</div>';
+  h += '<div class="meta">Период: ' + esc(monthLabel(ym)) + '</div>';
+  h += '<div class="tscroll"><table class="reg"><thead><tr><th>№</th><th>Сотрудник</th><th class="n">Начислено</th><th class="n">Налог</th><th class="n">Взнос</th><th class="n">Штраф и аванс</th><th class="n">К выдаче</th><th>Подпись</th></tr></thead><tbody>';
+  rows.forEach(function(r, i){
+    t.g += r.c.gross; t.t += r.c.tax; t.e += r.c.emp; t.d += r.c.fine + r.c.adv; t.n += r.c.pay;
+    h += '<tr><td>' + (i + 1) + '</td><td>' + esc(r.e.name) + '</td><td class="n">' + money(r.c.gross) + '</td><td class="n">' + money(r.c.tax) +
+      '</td><td class="n">' + money(r.c.emp) + '</td><td class="n">' + money(r.c.fine + r.c.adv) + '</td><td class="n">' + money(r.c.pay) + '</td><td class="sg"></td></tr>';
+  });
+  h += '</tbody><tfoot><tr class="b"><td></td><td>Итого</td><td class="n">' + money(t.g) + '</td><td class="n">' + money(t.t) +
+    '</td><td class="n">' + money(t.e) + '</td><td class="n">' + money(t.d) + '</td><td class="n">' + money(t.n) + '</td><td></td></tr></tfoot></table></div>';
+  if (S.note) h += '<div class="meta" style="margin-top:6px">' + esc(S.note) + '</div>';
+  h += '<div class="sign"><span>Руководитель</span><span>Бухгалтер</span></div>';
+  $("slipBox").classList.add("wide");
+  $("slipBody").innerHTML = h;
+  $("slipWrap").hidden = false; document.body.classList.add("has-slip");
+}
+function makeIcon(){
+  try{
+    var cv = document.createElement("canvas"); cv.width = 180; cv.height = 180;
+    var x = cv.getContext("2d");
+    x.fillStyle = "#4C78A8"; x.fillRect(0, 0, 180, 180);
+    x.fillStyle = "#ffffff";
+    [[38, 100], [77, 70], [116, 40]].forEach(function(b){x.fillRect(b[0], b[1], 26, 140 - b[1]);});
+    x.fillRect(30, 146, 120, 8);
+    var url = cv.toDataURL("image/png");
+    $("icon").href = url; $("touchIcon").href = url;
+  }catch(err){}
+}
+/* ---------- Журнал, премии и удержания, напоминание о копии ---------- */
+function logEv(text){
+  if (!Array.isArray(state.log)) state.log = [];
+  state.log.push({t:new Date().toISOString(), a:String(text).slice(0, 200)});
+  if (state.log.length > 300) state.log.splice(0, state.log.length - 300);
+}
+function renderLog(){
+  var l = state.log.slice(-40).reverse();
+  $("log").innerHTML = l.length ? l.map(function(x){
+    return '<div><time>' + esc(new Date(x.t).toLocaleString("ru-RU")) + '</time>' + esc(x.a) + '</div>';
+  }).join("") : '<div class="empty">Пока пусто</div>';
+}
+function updateBanner(){
+  var last = state.lastBackup ? Date.parse(state.lastBackup) : NaN;
+  var days = isNaN(last) ? Infinity : (Date.now() - last) / 864e5;
+  var show = state.staff.length > 0 && days > 30;
+  $("bkBanner").hidden = !show;
+  if (show) $("bkText").textContent = isFinite(days) ? "Последняя резервная копия была " + Math.floor(days) + " дн. назад." : "Резервная копия ещё не делалась.";
+}
+function adjBlock(e, c){
+  var a = c.adj[e.id] || {};
+  if (c.closed){
+    var t = [];
+    if (a.bonus) t.push("премия " + money(Math.round(a.bonus * 100)));
+    if (a.fine) t.push("штраф " + money(Math.round(a.fine * 100)));
+    if (a.adv) t.push("аванс " + money(Math.round(a.adv * 100)));
+    return t.length ? '<div class="meta" style="margin-bottom:8px">' + t.join(" · ") + '</div>' : '';
+  }
+  function f(k, lbl){
+    return '<label>' + lbl + '<input class="adj-in" data-id="' + e.id + '" data-k="' + k + '" inputmode="decimal" value="' + esc(String(a[k] || 0)) + '"></label>';
+  }
+  return '<details class="adj" data-id="' + e.id + '"' + (adjOpen[e.id] ? ' open' : '') + '><summary class="meta">Премия, штраф, аванс</summary>' +
+    '<div class="grid3">' + f("bonus", "Премия, сом") + f("fine", "Штраф, сом") + f("adv", "Аванс, сом") + '</div></details>';
+}
+function setAdj(id, key, raw){
+  try{
+    var labels = {bonus:"Премия", fine:"Штраф", adv:"Аванс"};
+    var e = findEmp(id);
+    if (!e || !labels[key] || ctx().closed) return;
+    var s = String(raw).trim() === "" ? "0" : raw;
+    var n = parseNum(s, labels[key], 0, MAX_SALES);
+    var mo = ensureMonth(ym), a = mo.adj[id] || (mo.adj[id] = {}), old = a[key] || 0;
+    if (n > 0) a[key] = n; else delete a[key];
+    if (!a.bonus && !a.fine && !a.adv) delete mo.adj[id];
+    if (old !== n) logEv(labels[key] + ": " + e.name + ", " + monthLabel(ym) + ": " + old + " → " + n);
+    save();
+  }catch(err){toast(err.message, true);}
+  render();
+}
+$("list").addEventListener("change", function(ev){
+  var t = ev.target;
+  if (t.classList && t.classList.contains("adj-in")) setAdj(Number(t.dataset.id), t.dataset.k, t.value);
+});
+$("list").addEventListener("keydown", function(ev){
+  if (ev.key === "Enter" && ev.target.classList.contains("adj-in")) ev.target.blur();
+});
+$("list").addEventListener("toggle", function(ev){
+  var t = ev.target;
+  if (t.tagName === "DETAILS" && t.dataset.id) adjOpen[t.dataset.id] = t.open;
+}, true);
+$("bkGo").addEventListener("click", backup);
 
-  $("list").innerHTML = rows.length ? rows.map(function(r){
-    var e = r.e, isTop = best > 0 && r.c.gross === best, rateTxt = money(Math.round(e.rate * 100)) + (e.kind === "hourly" ? " сом/ч" : " сом");
-    var input;
-    if (e.kind === "office") input = '<span class="meta">Фиксированный оклад</span>';
-    else if (c.closed) input = '<span>' + (e.kind === "hourly" ? r.v + " ч" : "продажи " + r.v.toLocaleString("ru-RU")) + '</span>';
-    else input = '<label>' + (e.kind === "hourly" ? "Часы" : "Продажи, сом") +
-      '<input class="val" data-id="' + e.id + '" inputmode="decimal" value="' + esc(String(r.v)) + '"></label>';
-    return '<div class="emp' + (isTop ? ' top' : '') + '"><div class="eh"><div><b>' + esc(e.name) + (isTop ? " ★" : "") +
-      '</b><small>' + TITLES[e.kind] + ' · ' + rateTxt + '</small></div>' +
-      '<div class="net"><small>К выдаче</small><b>' + money(r.c.net) + '</b></div></div>' +
-      '<div class="eb">' + input + '<span class="meta">Начислено ' + money(r.c.gross) + ' · Удержано ' + money(r.c.tax + r.c.emp) + '</span></div>' +
-      '<div class="ea"><button class="ghost small" data-act="slip" data-id="' + e.id + '">Листок</button>' +
-      (c.closed ? '' : '<button class="ghost small" data-act="edit" data-id="' + e.id + '">Изменить</button>' +
-        '<button class="ghost small" data-act="del" data-id="' + e.id + '">Удалить</button>') + '</div></div>';
-  }).join("") : '<div class="empty">Ведомость пуста</div>';
-
-  var sorted = rows.slice().sort(function(a, b){return b.c.gross - a.c.gross;}), used = {};
-  $("chart").innerHTML = sorted.length && best > 0 ? sorted.map(function(r){
-    var segs = r.c.parts.filter(function(p){return p[1] > 0;}).map(function(p){
-      used[p[0]] = 1;
-      return '<div class="seg" title="' + p[0] + ': ' + money(p[1]) + '" style="width:' + (p[1] / r.c.gross * 100) + '%;background:' + COLORS[p[0]] + '"></div>';
-    }).join("");
-    return '<div class="row"><div class="who"><b>' + esc(r.e.name) + '</b><span>' + TITLES[r.e.kind] + '</span></div>' +
-      '<div class="bar"><div class="track" style="flex:1 1 0"><div style="display:flex;width:' + (r.c.gross / best * 100) + '%">' + segs + '</div></div>' +
-      '<span class="val2">' + money(r.c.gross) + '</span></div></div>';
-  }).join("") : '<div class="empty">Нет данных</div>';
-  $("legend").innerHTML = Object.
+/* ---------- PIN-блокировка ---------- */
+var PIN_KEY = "payroll-pin-v1", locked = false, failCount = 0, lockUntil = 0, idleTimer = null, hiddenAt = 0;
+function getPin(){
+  try{
+    var r = JSON.parse(localStorage.getItem(PIN_KEY));
+    return (r && typeof r.s === "string" && typeof r.h === "string") ? r : null;
+  }catch(err){return null;}
+}
+function cyrb53(str){
+  var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (var i = 0; i < str.length; i++){
+    var ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+}
+function hashPin(pin, salt, useSubtle){
+  var data = salt + ":" + pin;
+  if (useSubtle && window.crypto && window.crypto.subtle && window.TextEncoder){
+    return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(data)).then(function(buf){
+      return "s:" + Array.prototype.map.call(new Uint8Array(buf), function(b){return ("0" + b.toString(16)).slice(-2);}).join("");
+    });
+  }
+  return Promise.resolve("f:" + cyrb53(data));
+}
+function randSalt(){
+  try{
+    var a = new Uint8Array(12); window.crypto.getRandomValues(a);
+    return Array.prototype.map.call(a, function(b){return ("0" + b.toString(16)).slice(-2);}).join("");
+  }catch(err){return Math.random().toString(36).slice(2) + Date.now().toString(36);}
+}
+function verifyPin(pin){
+  var rec = getPin(); if (!rec) return Promise.resolve(true);
+  return hashPin(pin, rec.s, rec.h.charAt(0) === "s").then(function(h){return h === rec.h;});
+}
