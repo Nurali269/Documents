@@ -62,6 +62,7 @@ td.nm{min-width:130px}
 .erow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .toast{position:fixed;left:12px;right:12px;bottom:14px;max-width:520px;margin:0 auto;padding:10px 14px;border-radius:10px;background:var(--text);color:var(--bg);display:none;z-index:9}
 .toast.show{display:block}.toast.err{background:#fef3f2;color:#b42318;border:1px solid #b42318}
+body.locked main{display:none}
 #lock{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
 #lock.on{display:flex}
 #lock div{max-width:300px;width:100%;text-align:center}
@@ -73,17 +74,17 @@ td.nm{min-width:130px}
 <main>
   <h1 class="noprint">Зарплата и смены</h1>
   <div class="tabs noprint">
-    <button data-tab="pay" class="on">Зарплата</button>
-    <button data-tab="sh">Смены</button>
-    <button data-tab="set">Сотрудники</button>
+    <button type="button" data-tab="pay" class="on">Зарплата</button>
+    <button type="button" data-tab="sh">Смены</button>
+    <button type="button" data-tab="set">Сотрудники</button>
   </div>
 
   <!-- ===== ЗАРПЛАТА ===== -->
   <section class="tab on" id="t-pay">
     <div class="wk">
-      <button class="ghost" id="pPrev" aria-label="Предыдущий месяц">‹</button>
+      <button type="button" class="ghost" id="pPrev" aria-label="Предыдущий месяц">‹</button>
       <b id="pLabel"></b>
-      <button class="ghost" id="pNext" aria-label="Следующий месяц">›</button>
+      <button type="button" class="ghost" id="pNext" aria-label="Следующий месяц">›</button>
     </div>
     <div class="stats">
       <div class="stat"><small>Начислено</small><b id="sG">—</b></div>
@@ -95,8 +96,8 @@ td.nm{min-width:130px}
       <h2>Ведомость</h2>
       <div id="plist"></div>
       <div class="bar">
-        <button class="ghost" id="pCsv">Скачать CSV для Excel</button>
-        <button class="ghost" id="toShifts">Смотреть смены этого месяца</button>
+        <button type="button" class="ghost" id="pCsv">Скачать CSV для Excel</button>
+        <button type="button" class="ghost" id="toShifts">Смотреть смены этого месяца</button>
       </div>
       <div class="meta" style="margin-top:8px">Часы почасовиков берутся из вкладки «Смены» за выбранный месяц. При необходимости добавьте корректировку.</div>
     </div>
@@ -106,10 +107,10 @@ td.nm{min-width:130px}
   <!-- ===== СМЕНЫ ===== -->
   <section class="tab" id="t-sh">
     <div class="wk noprint">
-      <button class="ghost" id="prev" aria-label="Предыдущая неделя">‹</button>
+      <button type="button" class="ghost" id="prev" aria-label="Предыдущая неделя">‹</button>
       <b id="wkLabel"></b>
-      <button class="ghost" id="next" aria-label="Следующая неделя">›</button>
-      <button class="ghost" id="today">Сегодня</button>
+      <button type="button" class="ghost" id="next" aria-label="Следующая неделя">›</button>
+      <button type="button" class="ghost" id="today">Сегодня</button>
     </div>
     <div class="meta" id="printTitle" style="display:none"></div>
 
@@ -120,7 +121,7 @@ td.nm{min-width:130px}
         <label>День<select id="fDay"></select></label>
         <label>Начало<input id="fS" type="time" value="09:00"></label>
         <label>Конец<input id="fF" type="time" value="18:00"></label>
-        <button id="addShift">Добавить смену</button>
+        <button type="button" id="addShift">Добавить смену</button>
       </div>
       <div class="meta" style="margin-top:6px">Конец «00:00» означает полночь. Смены через полночь разбейте на две.</div>
     </div>
@@ -129,9 +130,9 @@ td.nm{min-width:130px}
       <h2>График недели</h2>
       <div class="scroll"><table id="tbl"></table></div>
       <div class="bar noprint">
-        <button class="ghost" id="copyPrev">Скопировать прошлую неделю</button>
-        <button class="ghost" id="csv">Скачать CSV</button>
-        <button class="ghost" id="print">Печать</button>
+        <button type="button" class="ghost" id="copyPrev">Скопировать прошлую неделю</button>
+        <button type="button" class="ghost" id="csv">Скачать CSV</button>
+        <button type="button" class="ghost" id="print">Печать</button>
       </div>
     </div>
 
@@ -144,8 +145,8 @@ td.nm{min-width:130px}
     <div class="card">
       <h2 id="eTitle">Добавить сотрудника</h2>
       <div class="grid">
-        <label>Имя<input id="eName" maxlength="40" placeholder="Например, Айбек"></label>
-        <label>Должность<input id="eRole" maxlength="40" placeholder="Необязательно"></label>
+        <label>Имя<input type="text" id="eName" maxlength="40" placeholder="Например, Айбек"></label>
+        <label>Должность<input type="text" id="eRole" maxlength="40" placeholder="Необязательно"></label>
         <label>Тип оплаты
           <select id="eKind">
             <option value="office">Офис (оклад)</option>
@@ -153,9 +154,9 @@ td.nm{min-width:130px}
             <option value="sales">Продажи (оклад + %)</option>
           </select>
         </label>
-        <label><span id="eRl">Оклад, сом</span><input id="eRate" inputmode="decimal" placeholder="35000"></label>
-        <button id="eAdd">Добавить</button>
-        <button id="eCancel" class="ghost" style="display:none">Отмена</button>
+        <label><span id="eRl">Оклад, сом</span><input type="text" id="eRate" inputmode="decimal" placeholder="35000"></label>
+        <button type="button" id="eAdd">Добавить</button>
+        <button type="button" id="eCancel" class="ghost" style="display:none">Отмена</button>
       </div>
       <div id="elist" style="margin-top:8px"></div>
     </div>
@@ -163,17 +164,17 @@ td.nm{min-width:130px}
     <div class="card">
       <h2>Настройки расчёта и графика</h2>
       <div class="grid">
-        <label>Подоходный налог, %<input id="s_tax" inputmode="decimal"></label>
-        <label>Взнос работника, %<input id="s_emp" inputmode="decimal"></label>
-        <label>Взнос работодателя, %<input id="s_er" inputmode="decimal"></label>
-        <label>Норма часов в месяц<input id="s_norm" inputmode="decimal"></label>
-        <label>Коэф. сверхурочных<input id="s_otk" inputmode="decimal"></label>
-        <label>Бонус с продаж, %<input id="s_pct" inputmode="decimal"></label>
-        <label>Минимум людей в смене<input id="s_min" inputmode="numeric"></label>
-        <label>Открытие, час<input id="s_open" inputmode="numeric"></label>
-        <label>Закрытие, час<input id="s_close" inputmode="numeric"></label>
-        <label>Лимит часов в неделю<input id="s_max" inputmode="numeric"></label>
-        <button id="saveSet">Сохранить</button>
+        <label>Подоходный налог, %<input type="text" id="s_tax" inputmode="decimal"></label>
+        <label>Взнос работника, %<input type="text" id="s_emp" inputmode="decimal"></label>
+        <label>Взнос работодателя, %<input type="text" id="s_er" inputmode="decimal"></label>
+        <label>Норма часов в месяц<input type="text" id="s_norm" inputmode="decimal"></label>
+        <label>Коэф. сверхурочных<input type="text" id="s_otk" inputmode="decimal"></label>
+        <label>Бонус с продаж, %<input type="text" id="s_pct" inputmode="decimal"></label>
+        <label>Минимум людей в смене<input type="text" id="s_min" inputmode="numeric"></label>
+        <label>Открытие, час<input type="text" id="s_open" inputmode="numeric"></label>
+        <label>Закрытие, час<input type="text" id="s_close" inputmode="numeric"></label>
+        <label>Лимит часов в неделю<input type="text" id="s_max" inputmode="numeric"></label>
+        <button type="button" id="saveSet">Сохранить</button>
       </div>
       <div class="meta" style="margin-top:6px">Ставки налогов и взносов ориентировочные. Сверьте их с бухгалтером.</div>
     </div>
@@ -181,19 +182,29 @@ td.nm{min-width:130px}
     <div class="card">
       <h2>PIN-код</h2>
       <div class="grid">
-        <label>PIN (4–8 цифр)<input id="pin" type="password" inputmode="numeric" maxlength="8"></label>
-        <button id="pinSet">Установить PIN</button>
-        <button id="pinOff" class="ghost">Снять PIN</button>
+        <label>PIN (4–8 цифр)<input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></label>
+        <button type="button" id="pinSet">Установить PIN</button>
+        <button type="button" id="pinOff" class="ghost">Снять PIN</button>
       </div>
-      <div class="meta" style="margin-top:6px">Чтобы снять PIN, введите текущий в поле и нажмите «Снять PIN».</div>
+      <div class="meta" style="margin-top:6px">Чтобы снять или заменить PIN, введите текущий в поле и нажмите «Снять PIN». После 5 неверных попыток вход блокируется на время. PIN защищает от посторонних глаз, но данные в браузере не шифруются.</div>
+    </div>
+
+    <div class="card">
+      <h2>Резервная копия</h2>
+      <div class="bar" style="margin-top:0">
+        <button type="button" id="bk">Сохранить копию</button>
+        <button type="button" id="rs" class="ghost">Загрузить копию</button>
+        <input type="file" id="rsFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="meta" style="margin-top:6px">Данные хранятся только в этом браузере. Делайте копию регулярно. Загрузка копии заменяет текущие данные. PIN в копию не входит.</div>
     </div>
   </section>
 </main>
 
 <div id="lock"><div>
   <h2>Введите PIN</h2>
-  <input id="lockPin" type="password" inputmode="numeric" maxlength="8">
-  <button id="lockBtn">Войти</button>
+  <input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" aria-label="PIN">
+  <button type="button" id="lockBtn">Войти</button>
   <p id="lockMsg" class="meta"></p>
 </div></div>
 <div id="toast" class="toast" role="status"></div>
@@ -282,11 +293,22 @@ function sample(){
   return s;
 }
 function load(){
-  try{var s = clean(JSON.parse(localStorage.getItem(KEY))); if (s) return s;}catch(e){}
+  var raw = null;
+  try{raw = localStorage.getItem(KEY);}catch(e){/* хранилище недоступно */}
+  if (raw){
+    try{var s = clean(JSON.parse(raw)); if (s) return s;}catch(e){/* повреждённые данные */}
+    try{localStorage.setItem(KEY + "-broken", raw);}catch(e){/* ignore */}
+  }
   return sample();
 }
-function save(){try{localStorage.setItem(KEY, JSON.stringify(st));}catch(e){}}
-function mo(k){if (!st.months[k]) st.months[k] = {sales:{}, adj:{}}; return st.months[k];}
+var saveWarned = false;
+function save(){
+  try{localStorage.setItem(KEY, JSON.stringify(st));}
+  catch(e){
+    if (!saveWarned){saveWarned = true; toast("Не удалось сохранить данные в браузере. Они пропадут при закрытии страницы. Сделайте копию.", true);}
+  }
+}
+function monthData(k){if (!st.months[k]) st.months[k] = {sales:{}, adj:{}}; return st.months[k];}
 
 /* ---------- Расчёт зарплаты ---------- */
 function shiftMin(id, k){var t = 0; st.shifts.forEach(function(x){if (x.e === id && x.d.slice(0, 7) === k) t += x.f - x.s;}); return t;}
@@ -314,19 +336,4 @@ function renderPay(){
     var inp;
     if (e.kind === "office") inp = '<span class="meta">Фиксированный оклад</span>';
     else if (e.kind === "hourly") inp = '<span class="meta">Из смен: ' + hfmt(shiftMin(e.id, pm) / 60) + ' ч (' + shiftCnt(e.id, pm) + ' смен)</span>' +
-      '<label>Корректировка, ч<input class="adj" data-id="' + e.id + '" inputmode="decimal" value="' + esc(adjOf(e, pm)) + '"></label>' +
-      '<span class="meta">Итого: ' + hfmt(hoursTotal(e, pm)) + ' ч</span>';
-    else inp = '<label>Продажи, сом<input class="sal" data-id="' + e.id + '" inputmode="decimal" value="' + esc(salesOf(e, pm)) + '"></label>';
-    return '<div class="emp"><div class="eh"><div><b>' + esc(e.name) + '</b><div class="meta">' + esc(e.role) + (e.role ? " · " : "") + TYPES[e.kind] + ' · ' +
-      money(Math.round(e.rate * 100)) + (e.kind === "hourly" ? " сом/ч" : " сом") + '</div></div>' +
-      '<div style="text-align:right"><div class="meta">К выдаче</div><b>' + money(c.n) + '</b></div></div>' +
-      '<div class="eb">' + inp + '<span class="meta">Начислено ' + money(c.g) + ' · Налог и взнос ' + money(c.t + c.m) + '</span></div></div>';
-  }).join("") : '<div class="meta">Добавьте сотрудников на вкладке «Сотрудники»</div>';
-  var any = st.staff.length > 0;
-  $("sG").textContent = any ? money(T.g) : "—"; $("sN").textContent = any ? money(T.n) : "—";
-  $("sT").textContent = any ? money(T.t + T.m) : "—"; $("sE").textContent = any ? money(T.er) : "—";
-  var total = T.n + T.t + T.m + T.er;
-  if (total <= 0){$("donut").innerHTML = '<div class="meta">Нет данных</div>'; return;}
-  var items = [["К выдаче", T.n, "#54A24B"], ["Подоходный налог", T.t, "#E45756"], ["Взнос работника", T.m, "#F58518"], ["Взносы работодателя", T.er, "#B279A2"]];
-  var acc = 0, stops = items.map(function(it){var a = acc / total * 100; acc += it[1]; return it[2] + " " + a + "% " + (acc / total * 100) + "%";});
-  $("donut").innerHTML = '<div class="dn" style="background:conic
+      '<label>Корректировка, ч<input type="text" class="adj" data-id="' + e.id + '" inputmode="decimal" value=
